@@ -38,6 +38,7 @@
 - [snap.md](deploy/snap.md)：snap。
 - [docker.md](deploy/docker.md)：docker。
 - [terraform.md](deploy/terraform.md)：Terraform。
+- [oss-cdn.md](deploy/oss-cdn.md)：OSS + CDN 静态站点发布。
 
 ### 运维
 

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- deploy/oss-cdn.md：OSS + CDN 静态站点发布——入口文件上传顺序（白屏窗口期）与排查顺序
+
 ## [0.0.1] - 2026-10-21
 
 ### Added
