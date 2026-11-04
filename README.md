@@ -14,45 +14,45 @@
 
 ### 编码
 
-- [push.md](code/push.md)：推送与克隆。
-- [submodule.md](code/submodule.md)：子模块。
-- [move.md](code/move.md)：文件移动与改名。
-- [commit.md](code/commit.md)：提交与锁。
+- [push.md](code/push.md)：推送与克隆——TLS 握手失败、分离头指针推空、远端领先被拒。
+- [submodule.md](code/submodule.md)：子模块——三处名字不一致、指针回退丢提交、空仓挂载不上。
+- [move.md](code/move.md)：文件移动与改名——`git mv` 适用范围、改名漏暂存、空目录不被追踪。
+- [commit.md](code/commit.md)：提交与锁——查全量暂存、`index.lock` 残留、并行会话同树提交。
 
 ### 构建
 
-- [cargo.md](build/cargo.md)：cargo 与制品。
-- [flutter.md](build/flutter.md)：Flutter 构建产物。
-- [python.md](build/python.md)：Python 包管理。
-- [dependencies.md](build/dependencies.md)：依赖源。
-- [myst.md](build/myst.md)：MyST 写入。
+- [cargo.md](build/cargo.md)：cargo 与制品——锁文件、工作目录、增量编译、clippy、打包数据等 7 个坑。
+- [flutter.md](build/flutter.md)：Flutter 构建产物——Linux bundle 的产物路径与定位流程。
+- [python.md](build/python.md)：Python 包管理——PEP 668 拦截、镜像源实测、长时间无输出。
+- [dependencies.md](build/dependencies.md)：依赖源——crates.io 与 pub.dev 的 API 差异。
+- [myst.md](build/myst.md)：MyST 写入——tab 围栏成对与写后检查。
 
 ### 测试
 
-- [screenshot.md](test/screenshot.md)：截图与窗口注入。
+- [screenshot.md](test/screenshot.md)：截图与窗口注入——Wayland 下失效的工具链与可用路径。
 
 ### 部署
 
-- [myst.md](deploy/myst.md)：MyST 文档站点发布，流程案例。
-- [aliyun.md](deploy/aliyun.md)：aliyun CLI。
-- [snap.md](deploy/snap.md)：snap。
-- [docker.md](deploy/docker.md)：docker。
-- [terraform.md](deploy/terraform.md)：Terraform。
-- [oss-cdn.md](deploy/oss-cdn.md)：OSS + CDN 静态站点发布。
+- [myst.md](deploy/myst.md)：MyST 文档站点发布到 GitHub Pages 的标准流程。
+- [aliyun.md](deploy/aliyun.md)：aliyun CLI——按需安装产品命令集、询价走 BSS OpenAPI。
+- [snap.md](deploy/snap.md)：snap——`snap saved` 列出快照的正确用法。
+- [docker.md](deploy/docker.md)：docker——拉取进度数据的位置、受限镜像。
+- [terraform.md](deploy/terraform.md)：Terraform——alicloud provider 走本地镜像绕开在线下载。
+- [oss-cdn.md](deploy/oss-cdn.md)：OSS + CDN 静态站点发布——入口文件上传顺序与白屏排查。
 
 ### 运维
 
-- [process.md](operate/process.md)：进程。
-- [service.md](operate/service.md)：服务挂起。
-- [profiling.md](operate/profiling.md)：Python 进程诊断。
+- [process.md](operate/process.md)：进程——`pkill -f` 会连当前 shell 一起杀。
+- [service.md](operate/service.md)：服务挂起——事件循环被首个失败请求阻塞。
+- [profiling.md](operate/profiling.md)：Python 进程诊断——py-spy 要装在目标进程所在容器。
 
 ### 平台
 
 DevOps 依赖的平台，不对应单一阶段。
 
-- [shell.md](platform/shell.md)：命令行。
-- [github-cli.md](platform/github-cli.md)：GitHub CLI。
-- [lark-cli.md](platform/lark-cli.md)：lark-cli。
+- [shell.md](platform/shell.md)：shell——agent / CI 场景下驱动 shell 的四个坑。
+- [github-cli.md](platform/github-cli.md)：GitHub CLI——组织创建、搜索字段、contents 接口报错链。
+- [lark-cli.md](platform/lark-cli.md)：lark-cli——身份参数互斥、schema 选项、分页污染 stdout 等五条。
 
 ## 关于空阶段
 
@@ -60,4 +60,4 @@ DevOps 依赖的平台，不对应单一阶段。
 
 ## 来源
 
-踩坑清单自 `quanttide-founder` 的案例集迁入，共 46 条；与代码、智能体两份同出 `data/profile/pi/pitfalls.md` 的 78 条汇总。
+条目自 `quanttide-founder` 案例集迁入（2026-10-21，编码 15、构建 14、测试 3、部署 4、运维 3、跨阶段 7，共 46 条），随后按主题拆成单文件、全部改写为完整文章。迁入时的条目数与现在不可直接对照，以目录里实际文件为准。
