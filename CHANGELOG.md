@@ -9,6 +9,7 @@
 ### Added
 
 - deploy/oss-cdn.md：OSS + CDN 静态站点发布——入口文件上传顺序（白屏窗口期）与排查顺序
+- code/init/provider.md：provider 服务初始化——由 qtdata、qtclass 两个 provider 反推的目录落位、配置三段式、store 抽象、Dockerfile 与发布口径，并列出两仓现状不一致处
 
 ## [0.0.1] - 2026-10-21
 

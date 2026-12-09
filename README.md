@@ -18,6 +18,7 @@
 - [submodule.md](code/submodule.md)：子模块——三处名字不一致、指针回退丢提交、空仓挂载不上。
 - [move.md](code/move.md)：文件移动与改名——`git mv` 适用范围、改名漏暂存、空目录不被追踪。
 - [commit.md](code/commit.md)：提交与锁——查全量暂存、`index.lock` 残留、并行会话同树提交。
+- [init/provider.md](code/init/provider.md)：provider 服务初始化——目录落位、配置三段式、store 抽象、Dockerfile 与两仓不一致处。
 
 ### 构建
 
