@@ -11,6 +11,8 @@ provider 是应用侧的数据面服务：Go 单个二进制，容器部署到�
 | 二进制 | `<应用>-provider` | `qtdata-provider` |
 | 镜像 | `<应用>-provider` | `quanttide/qtdata-provider` |
 | 环境变量前缀 | `<应用>_` | `QTDATA_ADDR`、`QTCLASS_API_BASE_URL` |
+| 对象存储前缀 | 组织统一 `QTCLOUD_OSS_` | `QTCLOUD_OSS_ENDPOINT`、`QTCLOUD_OSS_ACCESS_KEY_ID`、`QTCLOUD_OSS_ACCESS_KEY_SECRET` |
+| 数据桶 | `<应用>-provider`（私有） | `qtcloud-data-provider` |
 | 状态键 | `<应用>/terraform.tfstate` | — |
 | FC 函数名 | `<应用>-<环境>`（`locals.app_name_prefix`） | `qtdata-prod` |
 | 发布标签 | `provider/*`（如 `provider/v0.2.1`） | — |
@@ -24,8 +26,10 @@ module 名统一为 `github.com/quanttide/<应用>-provider`：20 个仓按此�
 - 落位固定 `src/provider/`，与 `src/studio`、`src/lite` 等并列
 - 配置只走 `internal/config`：默认值写在 `Load` 里 → 可选 JSON 文件（`CONFIG_PATH`，3/33 有）→ 环境变量逐项覆盖；环境变量前缀 `<应用>_`
 - 每项配置给默认值，只有「不给就起不来」的必需项例外（内容源、镜像地址、OSS 凭证），缺了让进程启动失败，不给空默认
-- 持久化只经 `internal/store`：`Store` 接口 + `Config{Driver, Path}` + `New` 按驱动分发；`file` 为默认驱动，生产换对象存储
-- `Config.Path` 的语义随驱动变：`file` 是本地路径，对象存储是桶名
+- 持久化只经 `internal/store`：`Store` 接口 + `Config{Driver, Path, Key}` + `New` 按驱动分发；`file` 是默认驱动
+- **对象存储驱动是初始化必做项，不是上线前补**：FC 容器只有 `/tmp` 可写，实例回收即清空，只带 `file` 驱动的服务在线上等于没有持久化。`file` 与对象存储两个驱动在同一轮里写完，桶在建仓时一起建
+- `Config.Path` 的语义随驱动变：`file` 是本地路径，对象存储是桶名；桶名走 `<应用>-provider`、私有，对象键单独一个字段（`Key`）
+- 对象存储凭证缺了让进程启动失败，不给空默认，也不静默降级到 `file`——线上降级成本地临时盘是最坏的失败方式
 - 读接口一律返回 `error`：对象存储会失联，「读不到」不能伪装成「0 条」
 - 路由用 `net/http` ServeMux 的「方法 + 路径」模式（Go 1.22+）；领域资源 CRUD 路径 `/api/v1/<app>/<collection>`，五个动作共用一套泛型处理函数
 - 健康检查端点必须留（13/33 用 `GET /healthz`，12/33 用 `GET /health`，二选一别混用，8 个还没留）
@@ -45,7 +49,7 @@ src/provider/
 ├── cmd/server/main.go          装配与优雅关闭
 ├── internal/
 │   ├── config/config.go        默认值 + 可选 JSON + 环境变量覆盖
-│   ├── store/                  Store 接口、Config{Driver,Path}、New 分发、file / oss 驱动
+│   ├── store/                  Store 接口、Config{Driver,Path,Key}、New 分发、file / oss 驱动
 │   ├── api/ 或 handler/        路由注册与处理函数
 │   ├── content/                内容数据与读取面（可选）
 │   ├── middleware/             CORS（4/33）
@@ -77,8 +81,12 @@ func Load() *Config {
 	return &Config{
 		Addr:          getEnv("<APP>_ADDR", ":8080"),
 		APIBaseURL:    getEnv("<APP>_API_BASE_URL", "<API 网关基址>"),
-		StoreDriver:   getEnv("<APP>_STORE_DRIVER", "file"),
-		StorePath:     getEnv("<APP>_STORE_PATH", "enrollments.json"),
+		StoreDriver:   getEnv("<APP>_STORE_DRIVER", "file"),  // file / oss
+		StorePath:     getEnv("<APP>_STORE_PATH", "enrollments.json"), // file: 路径；oss: 桶名
+		StoreKey:      getEnv("<APP>_STORE_KEY", "enrollments.json"),  // oss: 对象键
+		OSSEndpoint:   getEnv("QTCLOUD_OSS_ENDPOINT", "oss-cn-hangzhou.aliyuncs.com"),
+		OSSAccessKeyID:     getEnv("QTCLOUD_OSS_ACCESS_KEY_ID", ""),
+		OSSAccessKeySecret: getEnv("QTCLOUD_OSS_ACCESS_KEY_SECRET", ""),
 		ContentBucket: getEnv("<APP>_CONTENT_BUCKET", ""),
 	}
 }
@@ -86,9 +94,29 @@ func Load() *Config {
 
 需要 JSON 文件入口时，在默认值之后、环境变量之前插一段 `os.ReadFile(path)` + `json.Unmarshal`，三段式顺序不变。
 
-### 3. 写 store 接口与 file 驱动
+### 3. 写 store 接口与两个驱动
 
-先定读写契约（方法数按领域，别提前抽象），再写 `Config{Driver, Path}` 与 `New` 的 `switch`；`file` 驱动落地后测试即可跑，对象存储驱动等上线前补。
+先定读写契约（方法数按领域，别提前抽象），再写 `Config{Driver, Path, Key}` 与 `New` 的 `switch`。`file` 驱动给本地与 CI 用，对象存储驱动给生产用，**两个一起写完**——只落 `file` 的服务上线后实例一回收数据就没了。
+
+```go
+func New(cfg Config) (*Store, error) {
+	switch cfg.Driver {
+	case "", "file":
+		s.backend = &fileBackend{path: cfg.Path}
+	case "oss":
+		s.backend = mustOSS(cfg.Path, cfg.Key)   // 桶名 + 对象键
+	default:
+		return nil, fmt.Errorf("未知的 store 驱动：%s", cfg.Driver)
+	}
+	return s, s.load()   // 读失败一律报错，不吞成空
+}
+```
+
+对象存储驱动只做两件事：把整份数据读成一个对象、写时整对象覆盖；对象不存在当空存储起步，其余错误（鉴权、网络、桶不存在）直接返回，让进程起不来。用本地假服务（HEAD / GET / PUT 三个接口）覆盖「写后读得回」与「读失败要报错」两条即可，不必连真桶。
+
+### 3.1 建桶与注入凭证
+
+桶按 `<应用>-provider` 命名、私有，跟 FC 一起由 terraform 管：`alicloud_oss_bucket` 资源 + `-target` 里带上它。凭证沿用组织统一前缀 `QTCLOUD_OSS_*`，由 CI 用 `TF_VAR_oss_access_key_id/secret` 注入函数环境变量（会明文落 tfstate，注释里写明，后续再换角色注入）。
 
 ### 4. 挂路由
 
@@ -163,7 +191,9 @@ go build ./... && go vet ./... && go test ./...
 
 ### 9. 发布
 
-打 `provider/v*` 标签触发流水线：质量门禁（`go vet` + `go test`）→ 构建推送镜像 → 应用级资源 `terraform apply`。镜像仓、FC 函数、状态桶这些前置资源先手工备齐，流水线只推不建。
+打 `provider/v*` 标签触发流水线：质量门禁（`go vet` + `go test`）→ 构建推送镜像 → 应用级资源 `terraform apply`。镜像仓、FC 函数、状态桶这些前置资源先手工备齐，流水线只推不建；数据桶由 terraform 建，不手工建。
+
+镜像 tag 用 `<版本>-<短 commit>` 这个不可变形式，环境里的 FC 镜像串跟着 commit 走：FC 对同一个 tag 串不重拉镜像，同版本重发时纯版本 tag 会让函数停在老镜像上，`/version` 与 tag 名对不上。
 
 ## 现状不一致处
 
@@ -175,6 +205,7 @@ go build ./... && go vet ./... && go test ./...
 | 处理函数包名 | `internal/api` / `internal/handler`（合计 18） | 域分片与骨架仓没有这一层（15） |
 | 内容源 | 多数仓没有（28/33 无 `/content` 路由） | 有的仓：`go:embed` 进二进制（4，改内容 = 发版）、运行时读对象存储；存储用 OSS SDK 的是 14 个 |
 | 配置装配 | 只有环境变量（30） | `CONFIG_PATH` 三段式（3） |
+| 持久化驱动 | 新仓 `file` + 对象存储两个都落 | 老仓多数只落 `file` / 内存，跑在 FC 上等于写 `/tmp`：实例回收即清空（`qtdata` 的线上 FC 现为 `QTDATA_STORE_PATH=/tmp/...`） |
 | 优雅关闭 / slog | 有（各 8） | 直接 `ListenAndServe`、`log` 打日志（24） |
 | `internal/version` | 有（5） | 版本只活在 CHANGELOG 与标签里 |
 | 纯标准库 | 13/33 无 `require` | 20/33 引第三方（OSS SDK、gorm、自有 toolkit） |
@@ -193,3 +224,6 @@ go build ./... && go vet ./... && go test ./...
 | 改了内容没生效 | 内容经 `go:embed` 编进二进制 | 重新构建发版；要热更改走对象存储源 |
 | 换驱动后读写路径不对 | `Config.Path` 语义随驱动变 | `file` 传路径，对象存储传桶名 |
 | 换个 provider 分不清该读哪组变量 | module 名、镜像名、环境变量前缀各写一套 | 三者统一用 `<应用>` 这个短名 |
+| 实例回收后历史记录全没了 | store 只落了 `file` 驱动，数据写在容器 `/tmp` | 初始化就写对象存储驱动，生产 `STORE_DRIVER=oss`，桶 `<应用>-provider` |
+| 同版本重发后 `/version` 还是老版本 | FC 对同一个镜像 tag 串不重拉 | 镜像另推 `<版本>-<短 commit>` 不可变 tag，函数镜像串随之变 |
+| 对象存储凭证写错服务却照常起来 | 凭证缺省时静默降级到 `file` | 缺凭证直接启动失败；读失败报错，不伪装成 0 条 |
