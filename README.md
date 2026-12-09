@@ -19,6 +19,10 @@
 - [move.md](code/move.md)：文件移动与改名——`git mv` 适用范围、改名漏暂存、空目录不被追踪。
 - [commit.md](code/commit.md)：提交与锁——查全量暂存、`index.lock` 残留、并行会话同树提交。
 - [init/provider.md](code/init/provider.md)：provider 服务初始化——目录落位、配置三段式、store 抽象、Dockerfile 与两仓不一致处。
+- [init/site.md](code/init/site.md)：site 门面站初始化——`<应用>-site` 包名、Vite 五脚本、内容进 `data/`、`site/*` 发布。
+- [init/lite.md](code/init/lite.md)：lite 轻端初始化——`<应用>-lite` 包名、SPA 与 Taro 两形态、页签外壳、`lite/*` 发布。
+- [init/studio.md](code/init/studio.md)：studio 工作台初始化——`<应用>_studio` 包名、lib 分层、门禁三条、`studio/*` 才部署。
+- [init/cli.md](code/init/cli.md)：cli 命令行初始化——crate 带 `-cli` 二进制不带、两级子命令、退出码四码、`cli/*` 发布。
 
 ### 构建
 
