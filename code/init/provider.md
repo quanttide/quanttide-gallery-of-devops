@@ -8,16 +8,16 @@ provider 是应用侧的数据面服务：Go 单个二进制，容器部署到�
 |------|------|------|
 | 目录 | 固定 `src/provider` | `src/provider` |
 | Go module | `github.com/quanttide/<应用>-provider` | `qtdata-provider` |
-| 二进制 | `<应用>-server` | `qtdata-server` |
+| 二进制 | `<应用>-provider` | `qtdata-provider` |
 | 镜像 | `<应用>-provider` | `quanttide/qtdata-provider` |
 | 环境变量前缀 | `<应用>_` | `QTDATA_ADDR`、`QTCLASS_API_BASE_URL` |
 | 状态键 | `<应用>/terraform.tfstate` | — |
 | FC 函数名 | `<应用>-<环境>`（`locals.app_name_prefix`） | `qtdata-prod` |
 | 发布标签 | `provider/*`（如 `provider/v0.2.1`） | — |
 
-module 名主流是 `github.com/quanttide/<应用>-provider`（20），另有 `github.com/quanttide/<应用>/provider` 或 `<应用>/src/provider`（11）与裸 `github.com/quanttide/<应用>`（2）两种写法；前缀必须与运行时环境变量前缀一致（`qtdata-provider` 配 `QTDATA_*`），不一致时分不出这个服务该读哪组变量。
+module 名统一为 `github.com/quanttide/<应用>-provider`：20 个仓按此，11 个写成 `<应用>/provider` 或 `<应用>/src/provider`，2 个用裸名（`qtcloud-auth`、`qtcloud-provider`），三种写法都是历史遗留，新仓只用第一种。前缀必须与运行时环境变量前缀一致（`qtdata-provider` 配 `QTDATA_*`），不一致时分不出这个服务该读哪组变量。
 
-产物名与镜像名现状不统一：21 个有 Dockerfile 的仓里，产物叫 `<应用>-server` 的 8 个、`provider-server` 6 个、`server` 2 个、领域短名（`course-server`、`human-server`）5 个；镜像按 `<应用>-provider`，但 `qtcloud-finance` 写成了 `qtcloud-qtcloud-finance-provider`（前缀叠了两次，ACR 仓库已按这个名字建好）。新仓一律 `<应用>-server` / `<应用>-provider`。
+产物名与镜像名统一为 `<应用>-provider`。现状不统一：21 个有 Dockerfile 的仓里，产物叫 `<应用>-server` 的 8 个、`provider-server` 6 个、`server` 2 个、领域短名（`course-server`、`human-server`）5 个；镜像多数按 `<应用>-provider`，`qtcloud-finance` 写成 `qtcloud-qtcloud-finance-provider`（前缀叠两次，workflow 已改，ACR 侧新仓待建）。
 
 ## 规则
 
@@ -139,14 +139,14 @@ ENV GOPRIVATE=github.com/quanttide/*
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/<app>-server ./cmd/server
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/<app>-provider ./cmd/server
 
 FROM alpine:3.20
 RUN addgroup -S app && adduser -S -G app app
-COPY --from=build /out/<app>-server /usr/local/bin/<app>-server
+COPY --from=build /out/<app>-provider /usr/local/bin/<app>-provider
 USER app
 EXPOSE 8080
-CMD ["/usr/local/bin/<app>-server"]
+CMD ["/usr/local/bin/<app>-provider"]
 ```
 
 没有自有 module 依赖时可省 `apk add git` 与 `GOPRIVATE`，只留标准库时连 `go.sum` 都不需要。
@@ -169,7 +169,7 @@ go build ./... && go vet ./... && go test ./...
 
 | 项 | 主流 | 例外 |
 |----|------|------|
-| module 名 | `github.com/quanttide/<应用>-provider`（20） | `<应用>/provider` 或 `<应用>/src/provider`（11）、裸 `<应用>`（2）、独立组织（qtfounder） |
+| module 名 | `github.com/quanttide/<应用>-provider`（20，新仓统一用这个） | 历史遗留：`<应用>/provider` 或 `<应用>/src/provider`（11）、裸 `<应用>`（2）、独立组织（qtfounder） |
 | 目录布局 | 平铺 `internal/api`（7）或 `internal/handler`（11） | 业务域分片 `internal/<域>/`（6）、纯骨架只有 `cmd/server` + `config`（9） |
 | 健康检查 | `GET /healthz`（13）或 `GET /health`（12） | 8 个两者都没有 |
 | 处理函数包名 | `internal/api` / `internal/handler`（合计 18） | 域分片与骨架仓没有这一层（15） |
@@ -178,7 +178,7 @@ go build ./... && go vet ./... && go test ./...
 | 优雅关闭 / slog | 有（各 8） | 直接 `ListenAndServe`、`log` 打日志（24） |
 | `internal/version` | 有（5） | 版本只活在 CHANGELOG 与标签里 |
 | 纯标准库 | 13/33 无 `require` | 20/33 引第三方（OSS SDK、gorm、自有 toolkit） |
-| 二进制名 | 无主流：`<应用>-server`（8）、`provider-server`（6）、领域短名 `course-server` 等（5）、`server`（2） | 新仓按 `<应用>-server`，与 module、镜像、环境变量前缀同用一个短名 |
+| 二进制名 | `<应用>-provider`（新仓统一口径，与 module、镜像同名） | 现状无主流：`<应用>-server`（8）、`provider-server`（6）、领域短名（5）、`server`（2） |
 | 构建基础镜像 | `golang:1.26-alpine` + `alpine:3.20`（19/21） | `golang:1.22-alpine` + `alpine:3.19`；Rust+Go 混合（qtrecurit）；Python（uv） |
 | 监听端口 | 8080（19/21） | 9000（1）、其余仓没写 EXPOSE |
 
