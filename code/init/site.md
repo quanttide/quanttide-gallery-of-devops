@@ -9,9 +9,27 @@ site 是应用的门面站：对外介绍产品、招生或服务，构建成一
 | 目录 | 固定 `src/site` | `src/site` |
 | npm 包名 | `<应用>-site` | `qtclass-site`、`qtcloud-course-site` |
 | 部署对象 | 桶 `<应用>-site` | — |
+| 域名 | 主站裸域，lite/studio 站带 scope 前缀，见下节 | `devops.cloud.quanttide.com` |
 | 发布标签 | `site/*`（如 `site/v0.2.0`） | — |
 
 应用名取仓名去掉平台前缀后的短名（`qtcloud-course` 的 site 叫 `qtcloud-course-site`，不省略成 `course-site`）。仓名与产品短名不一致时用产品短名（`qtcloud-strategy` 仓里的应用叫 `qtstrategy`，包名就是 `qtstrategy-site`）。
+
+## 域名
+
+三层结构：`[<scope>.]<领域>.cloud.quanttide.com`，一个应用占一个领域段。
+
+| 站 | 域名 | 规则 |
+|----|------|------|
+| 主站（site） | `devops.cloud.quanttide.com`、`product.cloud.quanttide.com`、`code.cloud.quanttide.com` | **裸域，不带 scope 前缀** |
+| lite 站 | `lite.devops.cloud.quanttide.com`、`lite.product.cloud.quanttide.com` | `lite.<领域>.cloud.quanttide.com` |
+| 其他 scope 站 | `studio.product.cloud.quanttide.com` | `<scope>.<领域>.cloud.quanttide.com` |
+
+- 主站直接用 `<领域>.cloud.quanttide.com`；**不要**写成 `site.<领域>.cloud…`——`site` 是目录与标签的 scope 名，不是域名段
+- 前缀只给非主站的 scope（lite、studio 等），同应用的各站共享一个领域段
+- 证书：`<领域>.cloud` 是一层子域，`*.cloud.quanttide.com` 泛域名直接覆盖，免签；`lite.<领域>.cloud` 是四层子域，泛域名盖不住，须 acme.sh 单域名签发并装续期重绑钩子
+- DNS：`quanttide.com` 下 CNAME，RR 写全相对名（`devops.cloud`、`lite.devops.cloud`），写短了等于给另一个域名加记录，用 `dig @<权威NS>` 直查确认
+- CDN：https_force 开；桶私有 + 私有回源与 SPA 回退由 `quanttide-platform//static-site` 模块配齐
+- 改域名要两处同改：terraform `main.tf` 的 `domain` 与 `deploy-site.yml` 的 `env.CDN_DOMAIN`，先 `terraform apply -target=module.site` 迁移再推标签
 
 ## 规则
 
@@ -127,6 +145,7 @@ npm run lint && npm test && npm run build
 
 | 现象 | 原因 | 处理 |
 |------|------|------|
+| 域名写成 `site.<领域>.cloud…` | 把目录与标签的 scope 名当成了域名段 | 主站用裸域 `<领域>.cloud.quanttide.com`，见「域名」节 |
 | 部署后白屏 | 入口文件被长缓存覆盖，或资源路径用了相对路径 | 入口页 `no-cache` 后传，`vite.config` 里 `base` 用站点根路径 |
 | 本地能跑、CI 构建失败 | 类型错误只在 `tsc -b` 暴露，`vite build` 单独跑不查类型 | `build` 脚本固定 `tsc -b && vite build` |
 | 接口地址写死在代码里 | 没用 `VITE_` 变量 | 全部走构建期变量，workflow 里注入 |
