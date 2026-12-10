@@ -31,7 +31,7 @@ module 名统一为 `github.com/quanttide/<应用>-provider`：20 个仓按此�
 - `Config.Path` 的语义随驱动变：`file` 是本地路径，对象存储是桶名；桶名走 `<应用>-provider`、私有，对象键单独一个字段（`Key`）
 - 对象存储凭证缺了让进程启动失败，不给空默认，也不静默降级到 `file`——线上降级成本地临时盘是最坏的失败方式
 - 读接口一律返回 `error`：对象存储会失联，「读不到」不能伪装成「0 条」
-- 路由用 `net/http` ServeMux 的「方法 + 路径」模式（Go 1.22+）；领域资源 CRUD 路径 `/api/v1/<app>/<collection>`，五个动作共用一套泛型处理函数
+- 路由用 `net/http` ServeMux 的「方法 + 路径」模式（Go 1.22+）；**禁止 `/api/v1` 一类前缀**，不带版本段也不带应用段，路径直接以资源开头（`/accounts`、`/records`），保持 API 最简；领域资源 CRUD 五个动作共用一套泛型处理函数。qtdata 老路由挂 `/api/v1/qtdata/*`（历史，不动），新仓不照抄
 - 健康检查端点必须留（13/33 用 `GET /healthz`，12/33 用 `GET /health`，二选一别混用，8 个还没留）
 - 日志用 `slog`，格式可选 text / json，容器里用 json（8/33 已换，其余还是 `log`）
 - `main` 的装配顺序固定：`config.Load` → 日志 → `store.New` → `buildRouter` → `http.Server` → 信号监听优雅关闭（8/33 有，10 秒超时）
@@ -153,11 +153,11 @@ mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusOK)
 })
 
-mux.HandleFunc("GET /api/v1/<app>/<collection>", h.list)
-mux.HandleFunc("POST /api/v1/<app>/<collection>", h.create)
-mux.HandleFunc("GET /api/v1/<app>/<collection>/{id}", h.get)
-mux.HandleFunc("PUT /api/v1/<app>/<collection>/{id}", h.update)
-mux.HandleFunc("DELETE /api/v1/<app>/<collection>/{id}", h.delete)
+mux.HandleFunc("GET /<collection>", h.list)
+mux.HandleFunc("POST /<collection>", h.create)
+mux.HandleFunc("GET /<collection>/{id}", h.get)
+mux.HandleFunc("PUT /<collection>/{id}", h.update)
+mux.HandleFunc("DELETE /<collection>/{id}", h.delete)
 ```
 
 错误响应统一 `{"error":{"code","message"}}`，成功统一 `WriteJSON`——客户端按一种形状解析。
