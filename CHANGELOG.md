@@ -9,6 +9,7 @@
 
 ### Added
 
+- release/contract.md：发布契约——版本号格式与归一化、配置文件/CHANGELOG/tag 三份事实源一致、Plan→Confirm→Execute 三阶段顺序、失败回滚与幂等重跑、预检七项、发布状态五态；新开发布阶段
 - deploy/flutter.md：Flutter Web——CDN 托管下 Service Worker 缓存种子数据，种子更新而缓存不失效（自 data/profile 仓迁入）
 - deploy/oss-cdn.md：OSS + CDN 静态站点发布——入口文件上传顺序（白屏窗口期）与排查顺序
 - code/init/provider.md：provider 服务初始化——命名（module、二进制、镜像统一 `<应用>-provider`；env 前缀、状态键、FC 函数名、`provider/*` 标签）、三种目录落位（平铺 handler 包、业务域分片、纯骨架）、配置三段式、store 抽象、Dockerfile 与发布口径；比例按去重后的 33 个 Go provider 核出，主流与例外分列
