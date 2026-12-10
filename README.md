@@ -44,6 +44,7 @@
 - [docker.md](deploy/docker.md)：docker——拉取进度数据的位置、受限镜像。
 - [terraform.md](deploy/terraform.md)：Terraform——alicloud provider 走本地镜像绕开在线下载。
 - [oss-cdn.md](deploy/oss-cdn.md)：OSS + CDN 静态站点发布——入口文件上传顺序与白屏排查。
+- [flutter.md](deploy/flutter.md)：Flutter Web——CDN 托管下 Service Worker 缓存种子数据，种子更新而缓存不失效。
 
 ### 运维
 
