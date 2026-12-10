@@ -65,6 +65,34 @@ src/provider/
 
 纯骨架（9/33，qtcloud-business / qtcloud 一类）：只有 `cmd/server/main.go` + `internal/config`，先立服务边界，接口按需立项后挂载。
 
+## 特殊文件
+
+三个文件各管一段，新仓必写。33 个 Go provider 的现状：README 33/33、AGENTS 22/33、CONTRIBUTING 14/33。
+
+| 文件 | 落位 | 现状分布 |
+|------|------|----------|
+| `README.md` | 仓根一份 + `src/provider/` 一份 | 仓根 33、provider 目录 25 |
+| `CONTRIBUTING.md` | 仓根 | 仓根 13、provider 目录 3，19 个没有 |
+| `AGENTS.md` | 仓根 | 仓根 21、provider 目录 2，11 个没有 |
+
+### README
+
+两份分工：仓根讲全仓（四端加 docs、manifests 的导航与测试发布命令），`src/provider/` 这份只讲 provider，四段起手——资源与路由表、目录结构、启动命令、验证命令。
+
+### CONTRIBUTING
+
+数据纪律三条必须写成显式条目，提交前对照：
+
+1. **必须用 OSS**：生产持久化只走对象存储驱动，`file` 只给本地与 CI；内容进桶，改内容 = 传对象，不发镜像版本
+2. **禁止 `tmp/`**：store 路径、seed 落盘、日志一律不进 `tmp/`——FC 上临时盘不是持久化，实例回收即清空
+3. **禁止依赖 profile 等仓作为事实源**：事实只活在本仓与本仓的 OSS 桶；不写「事实源在 profile 仓」「改内容去别的仓改」这类约定
+
+现状两种写法并存：qtclass 把内容事实源写成 OSS 桶 `qtclass-provider`（照这个写）；qtcloud-course 写「改课件事实源（profile 仓）」、qtcloud-market 写「单一事实源在 profile 仓」（新仓不照抄）。保密规范、运行命令、代码规范、发布流程照仓的需要补。
+
+### AGENTS
+
+给编码 agent 的四段：仓库是什么（provider 与其余端各一句）、关键文件表（README、CONTRIBUTING、CHANGELOG、docs，CONTRIBUTING 列为提交前必读——数据纪律的正本在那）、工作纪律（`go build` / `go vet` / `go test`、发布打 `provider/v*` 标签、密钥只经环境变量）、提交纪律（Conventional Commits 中文描述，CHANGELOG 随发版同步）。
+
 ## 工作流
 
 ### 1. 建 module 与目录
@@ -179,9 +207,9 @@ CMD ["/usr/local/bin/<app>-provider"]
 
 没有自有 module 依赖时可省 `apk add git` 与 `GOPRIVATE`，只留标准库时连 `go.sum` 都不需要。
 
-### 7. 补 README、CHANGELOG、docs
+### 7. 补特殊文件、CHANGELOG 与 docs
 
-README 四段起手：资源与路由表、目录结构、启动命令、验证命令。docs 三处：user-guide（怎么起、怎么配）、api-references（一资源一篇：路由、字段、状态码）、dev-guide（目录落位、加一个资源、服务边界）。
+CONTRIBUTING、AGENTS、README 按上节「特殊文件」补齐。docs 三处：user-guide（怎么起、怎么配）、api-references（一资源一篇：路由、字段、状态码）、dev-guide（目录落位、加一个资源、服务边界）。
 
 ### 8. 验证
 
@@ -217,11 +245,12 @@ go build ./... && go vet ./... && go test ./...
 
 | 现象 | 原因 | 处理 |
 |------|------|------|
-| 容器启动即退出，日志报存储初始化失败 | FC 容器只有 `/tmp` 可写，store 路径指到了只读目录 | 落 `/tmp` 下，并当成临时盘（重启即失） |
+| 容器启动即退出，日志报存储初始化失败 | FC 容器只有 `/tmp` 可写，store 路径指到了只读目录 | 生产走对象存储驱动（路径即桶名，不碰容器文件系统）；`file` 只给本地与 CI |
 | 内容读不到，前端白屏 | 内容源没配却给了空默认 | 内容源缺配置直接启动失败，不给空默认 |
 | `go build` 卡在下载自有 module | 新版本 tag 未被代理与校验库收录，代理不会回退 `direct` | `GOPRIVATE=github.com/quanttide/*`，构建镜像装 `git` |
 | 镜像能跑但 FC 访问不通 | `EXPOSE`、默认 `addr`、FC 容器端口三处不一致 | 三处对齐同一端口 |
 | 改了内容没生效 | 内容经 `go:embed` 编进二进制 | 重新构建发版；要热更改走对象存储源 |
+| 改了内容要去另一个仓改才生效 | CONTRIBUTING 把 profile 仓写成了事实源 | 事实源收回本仓与 OSS 桶，改内容 = 传对象，不发版 |
 | 换驱动后读写路径不对 | `Config.Path` 语义随驱动变 | `file` 传路径，对象存储传桶名 |
 | 换个 provider 分不清该读哪组变量 | module 名、镜像名、环境变量前缀各写一套 | 三者统一用 `<应用>` 这个短名 |
 | 实例回收后历史记录全没了 | store 只落了 `file` 驱动，数据写在容器 `/tmp` | 初始化就写对象存储驱动，生产 `STORE_DRIVER=oss`，桶 `<应用>-provider` |

@@ -18,7 +18,7 @@
 - [submodule.md](code/submodule.md)：子模块——三处名字不一致、指针回退丢提交、空仓挂载不上。
 - [move.md](code/move.md)：文件移动与改名——`git mv` 适用范围、改名漏暂存、空目录不被追踪。
 - [commit.md](code/commit.md)：提交与锁——查全量暂存、`index.lock` 残留、并行会话同树提交。
-- [init/provider.md](code/init/provider.md)：provider 服务初始化——命名（module、二进制、镜像统一 `<应用>-provider`，另含 env 前缀 / 状态键 / FC 函数名）、三种目录落位、配置三段式、store 抽象（`file` + 对象存储两个驱动初始化即写完，OSS 是必做项）、Dockerfile 与 33 仓现状对照。
+- [init/provider.md](code/init/provider.md)：provider 服务初始化——命名（module、二进制、镜像统一 `<应用>-provider`，另含 env 前缀 / 状态键 / FC 函数名）、三种目录落位、配置三段式、store 抽象（`file` + 对象存储两个驱动初始化即写完，OSS 是必做项）、三个特殊文件（CONTRIBUTING 必写 OSS 必用、禁 `tmp/`、禁 profile 事实源三条）、Dockerfile 与 33 仓现状对照。
 - [init/site.md](code/init/site.md)：site 门面站初始化——`<应用>-site` 包名、Vite 五脚本、内容进 `data/`、`site/*` 发布。
 - [init/lite.md](code/init/lite.md)：lite 轻端初始化——`<应用>-lite` 包名、SPA 与 Taro 两形态、页签外壳、`lite/*` 发布。
 - [init/studio.md](code/init/studio.md)：studio 工作台初始化——`<应用>_studio` 包名、lib 分层、门禁三条、`studio/*` 才部署。
