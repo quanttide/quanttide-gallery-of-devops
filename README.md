@@ -49,7 +49,7 @@
 - [terraform.md](deploy/terraform.md)：Terraform——alicloud provider 走本地镜像绕开在线下载。
 - [oss-cdn.md](deploy/oss-cdn.md)：OSS + CDN 静态站点发布——入口文件上传顺序与白屏排查。
 - [flutter.md](deploy/flutter.md)：Flutter Web——CDN 托管下 Service Worker 缓存种子数据，种子更新而缓存不失效。
-- [provider.md](deploy/provider.md)：provider 部署——镜像 attestation 被 FC 拒收、tag 不可变、网关按方法建路由（`I404NF`）、FC 与网关半个在仓外。
+- [provider.md](deploy/provider.md)：provider 部署的自动化一侧——镜像 attestation、tag 不可变、没有流水线时 tag 不触发、手工发版漏改版本号；函数形态与网关路由指向基础设施案例集。
 
 ### 运维
 

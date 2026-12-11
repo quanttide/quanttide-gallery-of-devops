@@ -13,7 +13,7 @@
 
 - release/contract.md：发布契约——版本号格式与归一化、配置文件/CHANGELOG/tag 三份事实源一致、Plan→Confirm→Execute 三阶段顺序、失败回滚与幂等重跑、预检七项、发布状态五态；新开发布阶段
 - deploy/flutter.md：Flutter Web——CDN 托管下 Service Worker 缓存种子数据，种子更新而缓存不失效（自 data/profile 仓迁入）
-- deploy/provider.md：provider 部署常见问题——镜像 attestation 被 FC 3.0 拒收（unknown/unknown 平台）、镜像 tag 不可变与 FC 不重拉、网关按方法逐条建路由（`I404NF` 与 401 的区别）、FC 与 API 网关不在 terraform state 里、没有 deploy-provider.yml 时 tag 不触发、手工发版漏改 `internal/version`
+- deploy/provider.md：provider 部署常见问题——镜像 attestation 被 FC 3.0 拒收（unknown/unknown 平台）、镜像 tag 不可变与 FC 不重拉、没有 deploy-provider.yml 时 tag 不触发、手工发版漏改 `internal/version`；网关路由与函数形态两块按分界收窄，改为指向基础设施案例集（`quanttide-infra` 的 `network/gateway.md`、`compute/fc.md`）
 - deploy/oss-cdn.md：OSS + CDN 静态站点发布——入口文件上传顺序（白屏窗口期）与排查顺序
 - code/init/provider.md：provider 服务初始化——命名（module、二进制、镜像统一 `<应用>-provider`；env 前缀、状态键、FC 函数名、`provider/*` 标签）、三种目录落位（平铺 handler 包、业务域分片、纯骨架）、配置三段式、store 抽象、Dockerfile 与发布口径；比例按去重后的 33 个 Go provider 核出，主流与例外分列
 - code/init/site.md、lite.md、studio.md、cli.md：四种端的初始化规则——包名命名（`<应用>-site` / `<应用>-lite` / `<应用>_studio` / crate `<应用>-cli` 而 bin `<应用>`）、目录落位、门禁与 `site/*`、`lite/*`、`studio/*`、`cli/*` 发布口径，各自附现状不一致处与常见错误
